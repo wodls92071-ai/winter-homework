@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#fde3f2">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes and a camera button to photograph the reading card, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
+<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes and camera buttons to photograph the gratitude journal, QT and reading card, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -154,7 +154,7 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
         <span><i style="background:var(--c1)"></i>조금</span>
         <span><i style="background:var(--c2)"></i>절반 이상</span>
         <span><i style="background:var(--rainbow)"></i>다 함</span>
-        <span><i style="background:var(--green);width:9px;height:9px;border-radius:50%"></i>독서 카드 사진</span>
+        <span><i style="background:var(--green);width:9px;height:9px;border-radius:50%"></i>사진 있는 날</span>
       </div>
     </section>
     <section class="card" aria-label="숙제별 달성률">
@@ -169,15 +169,15 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 <script>
 {
 const TASKS=[
-  {id:"gratitude",t:"감사일기",d:"오늘 감사한 일 쓰기"},
-  {id:"qt",t:"QT",d:"큐티 하기"},
+  {id:"gratitude",t:"감사일기",d:"오늘 감사한 일 쓰기",photo:true},
+  {id:"qt",t:"QT",d:"큐티 하기",photo:true},
   {id:"bible",t:"말씀쓰기",d:"말씀 따라 쓰기"},
   {id:"soma",t:"소마셈",d:"2권, 1챕터씩 풀기"},
   {id:"haebeop",t:"해법수학",d:"1문제 풀기"},
   {id:"phonics",t:"파닉스 말하기",d:"1장 말하기"},
   {id:"note",t:"말씀노트",d:"수 · 금 · 주일",days:[3,5,0]},
   {id:"vocab",t:"어휘력 자신감",d:"월 · 목",days:[1,4]},
-  {id:"reading",t:"독서 카드 작성",d:"책 읽고 독서 카드 쓰기"},
+  {id:"reading",t:"독서 카드 작성",d:"책 읽고 독서 카드 쓰기",photo:true},
   {id:"planner",t:"플래너 작성",d:"하루 계획 쓰기"}
 ];
 const WD=["일","월","화","수","목","금","토"];
@@ -211,8 +211,8 @@ function renderDay(){
   $("dayTitle").innerHTML=(sel.getMonth()+1)+"월 "+sel.getDate()+"일 "+WD[sel.getDay()]+"요일<small>"+(k===key(TODAY)?"오늘":"방학 "+(Math.round((sel-START)/864e5)+1)+"일째")+"</small>";
   $("prev").disabled=sel<=START;$("next").disabled=sel>=END;
   $("goToday").style.visibility=(k===key(clamp(new Date(TODAY))))?"hidden":"visible";
-  $("tasks").innerHTML=ts.map(t=>`<li><button class="task${s[t.id]?" on":""}" data-id="${t.id}" role="checkbox" aria-checked="${!!s[t.id]}"><span class="box">${CHECK}</span><span><span class="t">${t.t}</span><span class="d">${t.d}</span></span>${t.days?'<span class="tag">오늘 있는 날</span>':""}</button>${t.id==="reading"?'<div class="photo" id="photoRow"></div>':""}</li>`).join("");
-  fillPhoto();
+  $("tasks").innerHTML=ts.map(t=>`<li><button class="task${s[t.id]?" on":""}" data-id="${t.id}" role="checkbox" aria-checked="${!!s[t.id]}"><span class="box">${CHECK}</span><span><span class="t">${t.t}</span><span class="d">${t.d}</span></span>${t.days?'<span class="tag">오늘 있는 날</span>':""}</button>${t.photo?`<div class="photo" data-p="${t.id}"></div>`:""}</li>`).join("");
+  fillPhotos();
   const [n,tot]=ratio(sel);
   $("ringFill").setAttribute("stroke-dashoffset",213.6*(1-n/tot));
   $("ringText").textContent=n+"/"+tot;
@@ -255,26 +255,28 @@ function renderStats(){
 
 const render=()=>{renderDay();renderCal();renderStats()};
 
-// ---- 독서 카드 사진 (IndexedDB, 이 기기에만) ----
+// ---- 사진 (감사일기 · QT · 독서 카드), IndexedDB, 이 기기에만 ----
 let pdb=null;
 const openP=()=>pdb||(pdb=new Promise((res,rej)=>{const r=indexedDB.open("hw-photos",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 const preq=async(mode,fn)=>{const d=await openP();return new Promise((res,rej)=>{const tx=d.transaction("p",mode),q=fn(tx.objectStore("p"));let out;q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})};
 const pget=k=>preq("readonly",st=>st.get(k)),pput=(k,b)=>preq("readwrite",st=>st.put(b,k)),pdel=k=>preq("readwrite",st=>st.delete(k));
+const pk=(k,id)=>id==="reading"?k:k+"|"+id;   // 독서 카드는 예전 저장 키 유지
 const urls={};
 const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-const INPUT='<input type="file" accept="image/*" capture="environment" id="pIn" class="vh">';
-function fillPhoto(){
-  const row=$("photoRow");if(!row)return;
-  const k=key(sel);
-  if(!(k in urls)){
+const INPUT='<input type="file" accept="image/*" capture="environment" class="pIn vh">';
+const LABEL={gratitude:"감사일기",qt:"QT",reading:"독서 카드"};
+function fillPhotos(){document.querySelectorAll(".photo[data-p]").forEach(fillPhoto)}
+function fillPhoto(row){
+  const id=row.dataset.p,k=key(sel),q=pk(k,id),nm=LABEL[id]||"";
+  if(!(q in urls)){
     row.innerHTML="";
-    pget(k).then(b=>{urls[k]=b?URL.createObjectURL(b):null}).catch(()=>{urls[k]=null}).then(()=>{if(key(sel)===k)fillPhoto()});
+    pget(q).then(b=>{urls[q]=b?URL.createObjectURL(b):null}).catch(()=>{urls[q]=null}).then(()=>{if(key(sel)===k&&row.isConnected)fillPhoto(row)});
     return;
   }
-  const u=urls[k];
+  const u=urls[q];
   row.innerHTML=u
-    ?`<button class="thumb" id="pView" aria-label="사진 크게 보기"><img src="${u}" alt="독서 카드 사진"></button><div class="pbtns"><label class="pbtn">${CAM} 다시 찍기${INPUT}</label><button class="pbtn ghost" id="pDel">사진 지우기</button></div>`
-    :`<label class="pbtn">${CAM} 독서 카드 사진 찍기${INPUT}</label>`;
+    ?`<button class="thumb pView" aria-label="${nm} 사진 크게 보기"><img src="${u}" alt="${nm} 사진"></button><div class="pbtns"><label class="pbtn">${CAM} 다시 찍기${INPUT}</label><button class="pbtn ghost pDel">사진 지우기</button></div>`
+    :`<label class="pbtn">${CAM} ${nm} 사진 찍기${INPUT}</label>`;
 }
 function shrink(file){
   return new Promise((res,rej)=>{
@@ -289,27 +291,30 @@ function shrink(file){
     img.src=u;
   });
 }
-const photoKeys=new Set();
-openP().then(()=>preq("readonly",st=>st.getAllKeys())).then(ks=>{(ks||[]).forEach(k=>photoKeys.add(k));renderCal()}).catch(()=>{});
+const allKeys=new Set(),photoKeys=new Set();
+const syncDays=()=>{photoKeys.clear();allKeys.forEach(q=>photoKeys.add(String(q).split("|")[0]))};
+openP().then(()=>preq("readonly",st=>st.getAllKeys())).then(ks=>{(ks||[]).forEach(q=>allKeys.add(q));syncDays();renderCal()}).catch(()=>{});
 try{navigator.storage?.persist?.()}catch(e){}
 
 $("tasks").addEventListener("change",async e=>{
-  if(e.target.id!=="pIn")return;
+  if(!e.target.classList.contains("pIn"))return;
+  const row=e.target.closest(".photo"),id=row.dataset.p;
   const f=e.target.files&&e.target.files[0];if(!f)return;
-  const k=key(sel);status.textContent="사진 저장 중…";
+  const k=key(sel),q=pk(k,id);status.textContent="사진 저장 중…";
   try{
-    const b=await shrink(f);await pput(k,b);
-    if(urls[k])URL.revokeObjectURL(urls[k]);urls[k]=URL.createObjectURL(b);photoKeys.add(k);
-    state[k]={...(state[k]||{}),reading:true};render();persist(k);
-    status.textContent="독서 카드 사진을 저장했어요";
+    const b=await shrink(f);await pput(q,b);
+    if(urls[q])URL.revokeObjectURL(urls[q]);urls[q]=URL.createObjectURL(b);allKeys.add(q);syncDays();
+    state[k]={...(state[k]||{}),[id]:true};render();persist(k);
+    status.textContent=(LABEL[id]||"")+" 사진을 저장했어요";
   }catch(err){status.textContent="사진을 저장하지 못했어요. 다시 찍어 주세요."}
 });
 $("tasks").addEventListener("click",async e=>{
-  if(e.target.closest("#pView")){const k=key(sel);if(urls[k]){$("vImg").src=urls[k];$("viewer").classList.add("show");$("vClose").focus()}return}
-  const del=e.target.closest("#pDel");if(!del)return;
+  const row=e.target.closest(".photo");if(!row)return;
+  const q=pk(key(sel),row.dataset.p);
+  if(e.target.closest(".pView")){if(urls[q]){$("vImg").src=urls[q];$("viewer").classList.add("show");$("vClose").focus()}return}
+  const del=e.target.closest(".pDel");if(!del)return;
   if(!del.dataset.arm){del.dataset.arm=1;del.textContent="한 번 더 누르면 지워져요";setTimeout(()=>{if(del.isConnected){delete del.dataset.arm;del.textContent="사진 지우기"}},3000);return}
-  const k=key(sel);
-  try{await pdel(k);if(urls[k])URL.revokeObjectURL(urls[k]);urls[k]=null;photoKeys.delete(k);render();status.textContent="사진을 지웠어요"}catch(err){status.textContent="사진을 지우지 못했어요"}
+  try{await pdel(q);if(urls[q])URL.revokeObjectURL(urls[q]);urls[q]=null;allKeys.delete(q);syncDays();render();status.textContent="사진을 지웠어요"}catch(err){status.textContent="사진을 지우지 못했어요"}
 });
 const closeV=()=>$("viewer").classList.remove("show");
 $("viewer").addEventListener("click",closeV);
