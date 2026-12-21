@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="방학숙제">
 <meta name="theme-color" content="#fde3f2">
-<meta name="app-version" content="6">
+<meta name="app-version" content="7">
 <meta http-equiv="Cache-Control" content="no-cache">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes and camera buttons to photograph the gratitude journal, QT and reading card, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
+<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes and a camera button on every task to photograph the finished work, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -171,15 +171,15 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 <script>
 {
 const TASKS=[
-  {id:"gratitude",t:"감사일기",d:"오늘 감사한 일 쓰기",photo:true},
-  {id:"qt",t:"QT",d:"큐티 하기",photo:true},
+  {id:"gratitude",t:"감사일기",d:"오늘 감사한 일 쓰기"},
+  {id:"qt",t:"QT",d:"큐티 하기"},
   {id:"bible",t:"말씀쓰기",d:"말씀 따라 쓰기"},
   {id:"soma",t:"소마셈",d:"2권, 1챕터씩 풀기"},
   {id:"haebeop",t:"해법수학",d:"1문제 풀기"},
   {id:"phonics",t:"파닉스 말하기",d:"1장 말하기"},
   {id:"note",t:"말씀노트",d:"수 · 금 · 주일",days:[3,5,0]},
   {id:"vocab",t:"어휘력 자신감",d:"월 · 목",days:[1,4]},
-  {id:"reading",t:"독서 카드 작성",d:"책 읽고 독서 카드 쓰기",photo:true},
+  {id:"reading",t:"독서 카드 작성",d:"책 읽고 독서 카드 쓰기"},
   {id:"planner",t:"플래너 작성",d:"하루 계획 쓰기"}
 ];
 const WD=["일","월","화","수","목","금","토"];
@@ -213,7 +213,7 @@ function renderDay(){
   $("dayTitle").innerHTML=(sel.getMonth()+1)+"월 "+sel.getDate()+"일 "+WD[sel.getDay()]+"요일<small>"+(k===key(TODAY)?"오늘":"방학 "+(Math.round((sel-START)/864e5)+1)+"일째")+"</small>";
   $("prev").disabled=sel<=START;$("next").disabled=sel>=END;
   $("goToday").style.visibility=(k===key(clamp(new Date(TODAY))))?"hidden":"visible";
-  $("tasks").innerHTML=ts.map(t=>`<li><button class="task${s[t.id]?" on":""}" data-id="${t.id}" role="checkbox" aria-checked="${!!s[t.id]}"><span class="box">${CHECK}</span><span><span class="t">${t.t}</span><span class="d">${t.d}</span></span>${t.days?'<span class="tag">오늘 있는 날</span>':""}</button>${t.photo?`<div class="photo" data-p="${t.id}"></div>`:""}</li>`).join("");
+  $("tasks").innerHTML=ts.map(t=>`<li><button class="task${s[t.id]?" on":""}" data-id="${t.id}" role="checkbox" aria-checked="${!!s[t.id]}"><span class="box">${CHECK}</span><span><span class="t">${t.t}</span><span class="d">${t.d}</span></span>${t.days?'<span class="tag">오늘 있는 날</span>':""}</button><div class="photo" data-p="${t.id}"></div></li>`).join("");
   fillPhotos();
   const [n,tot]=ratio(sel);
   $("ringFill").setAttribute("stroke-dashoffset",213.6*(1-n/tot));
@@ -257,7 +257,7 @@ function renderStats(){
 
 const render=()=>{renderDay();renderCal();renderStats()};
 
-// ---- 사진 (감사일기 · QT · 독서 카드), IndexedDB, 이 기기에만 ----
+// ---- 숙제별 사진, IndexedDB, 이 기기에만 ----
 let pdb=null;
 const openP=()=>pdb||(pdb=new Promise((res,rej)=>{const r=indexedDB.open("hw-photos",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 const preq=async(mode,fn)=>{const d=await openP();return new Promise((res,rej)=>{const tx=d.transaction("p",mode),q=fn(tx.objectStore("p"));let out;q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})};
@@ -266,7 +266,7 @@ const pk=(k,id)=>id==="reading"?k:k+"|"+id;   // 독서 카드는 예전 저장 
 const urls={};
 const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const INPUT='<input type="file" accept="image/*" capture="environment" class="pIn vh">';
-const LABEL={gratitude:"감사일기",qt:"QT",reading:"독서 카드"};
+const LABEL={reading:"독서 카드"};TASKS.forEach(t=>{if(!LABEL[t.id])LABEL[t.id]=t.t});
 function fillPhotos(){document.querySelectorAll(".photo[data-p]").forEach(fillPhoto)}
 function fillPhoto(row){
   const id=row.dataset.p,k=key(sel),q=pk(k,id),nm=LABEL[id]||"";
@@ -284,10 +284,10 @@ function shrink(file){
   return new Promise((res,rej)=>{
     const img=new Image(),u=URL.createObjectURL(file);
     img.onload=()=>{
-      const m=1200,r=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));
+      const m=1000,r=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));
       const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*r);c.height=Math.round(img.naturalHeight*r);
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
-      c.toBlob(b=>b?res(b):rej(new Error("toBlob")),"image/jpeg",0.75);
+      c.toBlob(b=>b?res(b):rej(new Error("toBlob")),"image/jpeg",0.6);
     };
     img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("image"))};
     img.src=u;
