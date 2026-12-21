@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#fde3f2">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
+<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes and a camera button to photograph the reading card, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -84,6 +84,20 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .bar b{text-align:right;font-weight:400}
 .note{font-size:13px;color:var(--soft);margin:10px 0 0}
 #status{font-size:13px;color:var(--soft);text-align:center;margin:12px 0 0}
+.photo{margin:8px 0 4px 8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pbtns{display:flex;gap:8px;flex-wrap:wrap}
+.pbtn{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-radius:99px;border:2px dashed var(--green);background:var(--paper);color:var(--green);font:400 17px Jua,sans-serif;cursor:pointer}
+.pbtn svg{width:22px;height:22px}
+.pbtn.ghost{border-style:solid;border-color:var(--line);color:var(--soft)}
+.pbtn:focus-within,.pbtn:focus-visible,.thumb:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.thumb{padding:0;border:3px solid var(--green);border-radius:14px;overflow:hidden;width:96px;height:96px;background:none;cursor:zoom-in}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#viewer{position:fixed;inset:0;background:rgba(20,10,30,.88);display:none;place-items:center;padding:20px;z-index:9}
+#viewer.show{display:grid}
+#viewer img{max-width:100%;max-height:82vh;border-radius:12px;display:block}
+#viewer button{margin:14px auto 0;display:block;min-height:44px;padding:8px 24px;border-radius:99px;border:0;background:#fff;color:#3b2350;font:400 18px Jua,sans-serif}
+.cal button.pic::before{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--green);border:1px solid var(--paper)}
 @media(prefers-reduced-motion:reduce){.box svg{transition:none}}
 </style>
 </head>
@@ -140,6 +154,7 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
         <span><i style="background:var(--c1)"></i>조금</span>
         <span><i style="background:var(--c2)"></i>절반 이상</span>
         <span><i style="background:var(--rainbow)"></i>다 함</span>
+        <span><i style="background:var(--green);width:9px;height:9px;border-radius:50%"></i>독서 카드 사진</span>
       </div>
     </section>
     <section class="card" aria-label="숙제별 달성률">
@@ -150,6 +165,7 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
   </div>
 </div></main>
 
+<div id="viewer" role="dialog" aria-label="독서 카드 사진"><div><img id="vImg" alt="독서 카드 사진"><button id="vClose">닫기</button></div></div>
 <script>
 {
 const TASKS=[
@@ -195,7 +211,8 @@ function renderDay(){
   $("dayTitle").innerHTML=(sel.getMonth()+1)+"월 "+sel.getDate()+"일 "+WD[sel.getDay()]+"요일<small>"+(k===key(TODAY)?"오늘":"방학 "+(Math.round((sel-START)/864e5)+1)+"일째")+"</small>";
   $("prev").disabled=sel<=START;$("next").disabled=sel>=END;
   $("goToday").style.visibility=(k===key(clamp(new Date(TODAY))))?"hidden":"visible";
-  $("tasks").innerHTML=ts.map(t=>`<li><button class="task${s[t.id]?" on":""}" data-id="${t.id}" role="checkbox" aria-checked="${!!s[t.id]}"><span class="box">${CHECK}</span><span><span class="t">${t.t}</span><span class="d">${t.d}</span></span>${t.days?'<span class="tag">오늘 있는 날</span>':""}</button></li>`).join("");
+  $("tasks").innerHTML=ts.map(t=>`<li><button class="task${s[t.id]?" on":""}" data-id="${t.id}" role="checkbox" aria-checked="${!!s[t.id]}"><span class="box">${CHECK}</span><span><span class="t">${t.t}</span><span class="d">${t.d}</span></span>${t.days?'<span class="tag">오늘 있는 날</span>':""}</button>${t.id==="reading"?'<div class="photo" id="photoRow"></div>':""}</li>`).join("");
+  fillPhoto();
   const [n,tot]=ratio(sel);
   $("ringFill").setAttribute("stroke-dashoffset",213.6*(1-n/tot));
   $("ringText").textContent=n+"/"+tot;
@@ -213,7 +230,7 @@ function renderCal(){
       const d=new Date(y,m,i),k=key(d),inR=d>=START&&d<=END;
       let bg="var(--bg)",fg="";
       if(inR){const[n,t]=ratio(d);if(n===t){bg="var(--rainbow)";fg="color:#3b2350;font-weight:700"}else if(n/t>=.5)bg="var(--c2)";else if(n>0)bg="var(--c1)"}
-      const cls=[!inR&&"off",k===key(sel)&&"sel",k===key(TODAY)&&"today"].filter(Boolean).join(" ");
+      const cls=[!inR&&"off",k===key(sel)&&"sel",k===key(TODAY)&&"today",photoKeys.has(k)&&"pic"].filter(Boolean).join(" ");
       cells+=`<button class="${cls}" style="background:${bg};${fg}" ${inR?`data-k="${k}"`:"disabled tabindex=-1"} aria-label="${m+1}월 ${i}일">${i}</button>`;
     }
     return `<div class="mon"><h3>${y}년 ${m+1}월</h3><div class="cal">${cells}</div></div>`;
@@ -237,6 +254,66 @@ function renderStats(){
 }
 
 const render=()=>{renderDay();renderCal();renderStats()};
+
+// ---- 독서 카드 사진 (IndexedDB, 이 기기에만) ----
+let pdb=null;
+const openP=()=>pdb||(pdb=new Promise((res,rej)=>{const r=indexedDB.open("hw-photos",1);r.onupgradeneeded=()=>r.result.createObjectStore("p");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const preq=async(mode,fn)=>{const d=await openP();return new Promise((res,rej)=>{const tx=d.transaction("p",mode),q=fn(tx.objectStore("p"));let out;q.onsuccess=()=>{out=q.result};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error)})};
+const pget=k=>preq("readonly",st=>st.get(k)),pput=(k,b)=>preq("readwrite",st=>st.put(b,k)),pdel=k=>preq("readwrite",st=>st.delete(k));
+const urls={};
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const INPUT='<input type="file" accept="image/*" capture="environment" id="pIn" class="vh">';
+function fillPhoto(){
+  const row=$("photoRow");if(!row)return;
+  const k=key(sel);
+  if(!(k in urls)){
+    row.innerHTML="";
+    pget(k).then(b=>{urls[k]=b?URL.createObjectURL(b):null}).catch(()=>{urls[k]=null}).then(()=>{if(key(sel)===k)fillPhoto()});
+    return;
+  }
+  const u=urls[k];
+  row.innerHTML=u
+    ?`<button class="thumb" id="pView" aria-label="사진 크게 보기"><img src="${u}" alt="독서 카드 사진"></button><div class="pbtns"><label class="pbtn">${CAM} 다시 찍기${INPUT}</label><button class="pbtn ghost" id="pDel">사진 지우기</button></div>`
+    :`<label class="pbtn">${CAM} 독서 카드 사진 찍기${INPUT}</label>`;
+}
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),u=URL.createObjectURL(file);
+    img.onload=()=>{
+      const m=1200,r=Math.min(1,m/Math.max(img.naturalWidth,img.naturalHeight));
+      const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*r);c.height=Math.round(img.naturalHeight*r);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      c.toBlob(b=>b?res(b):rej(new Error("toBlob")),"image/jpeg",0.75);
+    };
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("image"))};
+    img.src=u;
+  });
+}
+const photoKeys=new Set();
+openP().then(()=>preq("readonly",st=>st.getAllKeys())).then(ks=>{(ks||[]).forEach(k=>photoKeys.add(k));renderCal()}).catch(()=>{});
+try{navigator.storage?.persist?.()}catch(e){}
+
+$("tasks").addEventListener("change",async e=>{
+  if(e.target.id!=="pIn")return;
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  const k=key(sel);status.textContent="사진 저장 중…";
+  try{
+    const b=await shrink(f);await pput(k,b);
+    if(urls[k])URL.revokeObjectURL(urls[k]);urls[k]=URL.createObjectURL(b);photoKeys.add(k);
+    state[k]={...(state[k]||{}),reading:true};render();persist(k);
+    status.textContent="독서 카드 사진을 저장했어요";
+  }catch(err){status.textContent="사진을 저장하지 못했어요. 다시 찍어 주세요."}
+});
+$("tasks").addEventListener("click",async e=>{
+  if(e.target.closest("#pView")){const k=key(sel);if(urls[k]){$("vImg").src=urls[k];$("viewer").classList.add("show");$("vClose").focus()}return}
+  const del=e.target.closest("#pDel");if(!del)return;
+  if(!del.dataset.arm){del.dataset.arm=1;del.textContent="한 번 더 누르면 지워져요";setTimeout(()=>{if(del.isConnected){delete del.dataset.arm;del.textContent="사진 지우기"}},3000);return}
+  const k=key(sel);
+  try{await pdel(k);if(urls[k])URL.revokeObjectURL(urls[k]);urls[k]=null;photoKeys.delete(k);render();status.textContent="사진을 지웠어요"}catch(err){status.textContent="사진을 지우지 못했어요"}
+});
+const closeV=()=>$("viewer").classList.remove("show");
+$("viewer").addEventListener("click",closeV);
+addEventListener("keydown",e=>{if(e.key==="Escape")closeV()});
 
 // one write at a time per day doc
 const chains={};
