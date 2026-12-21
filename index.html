@@ -8,6 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="방학숙제">
 <meta name="theme-color" content="#fde3f2">
+<meta name="app-version" content="6">
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes and camera buttons to photograph the gratitude journal, QT and reading card, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
@@ -359,6 +361,27 @@ const timer=setTimeout(()=>{if(mode!=="db")status.textContent="이 기기에만 
     status.textContent="자동 저장 중 · 다른 기기에서도 보여요";
   },err=>{clearTimeout(timer);status.textContent="이 기기에만 저장돼요"});
 })();
+}
+</script>
+<script>
+{
+// 새 버전이 올라오면 자동으로 새로 불러오기 (홈 화면 앱이 예전 화면을 붙잡지 않도록)
+const VER=document.querySelector('meta[name="app-version"]').content;
+let busy=false;
+async function checkVer(){
+  if(busy)return;busy=true;
+  try{
+    const t=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"}).then(r=>r.text());
+    const m=t.match(/name="app-version" content="([^"]+)"/);
+    if(m&&m[1]!==VER){
+      let tried="";try{tried=sessionStorage.getItem("hw-upd")||""}catch(e){}
+      if(tried!==m[1]){try{sessionStorage.setItem("hw-upd",m[1])}catch(e){}location.replace(location.pathname+"?v="+m[1]);return}
+    }
+  }catch(e){}
+  busy=false;
+}
+checkVer();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkVer()});
 }
 </script>
 </body>
