@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#fde3f2">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute unicorn.">
+<meta name="claude:search" content="A winter-vacation homework checklist for a child, running from late December to the end of February. Each day shows that day's tasks with large tick boxes, a progress ring, and a three-month calendar that colors each day by how much was done. Like a daily habit tracker or study planner, styled in pastel rainbow colors with a cute illustration of Jesus holding a lamb.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ button{font:inherit;color:inherit}
 .wrap{max-width:1100px;margin:0 auto;padding:0 18px}
 header{background:var(--band);padding:26px 0 22px;position:relative;overflow:hidden}
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--rainbow)}
-.uni{width:120px;height:120px;flex:none}
+.uni{width:130px;height:130px;flex:none;object-fit:contain}
 .titlebox{display:flex;align-items:center;gap:14px}
 .spark{position:absolute;fill:var(--star);opacity:.85}
 @media(max-width:600px){.uni{width:84px;height:84px}}
@@ -93,17 +93,7 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
   <svg class="spark" style="left:62%;top:58px" width="12" height="12" viewBox="0 0 24 24"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>
   <svg class="spark" style="right:4%;top:10px" width="14" height="14" viewBox="0 0 24 24"><path d="M12 0l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>
   <div class="titlebox">
-    <svg class="uni" viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="40" cy="42" r="15" fill="#ff9ec7"/><circle cx="30" cy="62" r="14" fill="#c4a3ff"/><circle cx="34" cy="82" r="13" fill="#8fd0ff"/><circle cx="46" cy="98" r="12" fill="#9be8b5"/><circle cx="52" cy="30" r="11" fill="#ffc78a"/>
-      <path d="M50 44 L55 20 L68 40 Z" fill="#fff" stroke="#3b2350" stroke-width="3" stroke-linejoin="round"/>
-      <ellipse cx="70" cy="68" rx="32" ry="29" fill="#fff" stroke="#3b2350" stroke-width="3"/>
-      <ellipse cx="88" cy="82" rx="19" ry="14" fill="#ffe3f1" stroke="#3b2350" stroke-width="3"/>
-      <path d="M70 40 L84 4 L90 42 Z" fill="#ffe97a" stroke="#3b2350" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M74 30 L87 26 M77 20 L86 17" stroke="#3b2350" stroke-width="2.5" stroke-linecap="round"/>
-      <circle cx="68" cy="62" r="4.5" fill="#3b2350"/><circle cx="69.5" cy="60.5" r="1.5" fill="#fff"/>
-      <ellipse cx="60" cy="76" rx="6" ry="4" fill="#ff9ec7" opacity=".8"/>
-      <circle cx="94" cy="80" r="2.2" fill="#3b2350"/>
-    </svg>
+    <img class="uni" src="jesus.png" alt="아기 양을 안은 예수님">
     <div>
       <h1>성령 겨울방학 숙제</h1>
       <p class="sub">12월 21일 ~ 2월 28일 · 매일 하나씩 체크해요</p>
@@ -136,7 +126,7 @@ ul.tasks{list-style:none;margin:0;padding:0;display:grid;gap:10px}
     <ul class="tasks" id="tasks"></ul>
     <div class="done" id="done">
       <svg width="28" height="28" viewBox="0 0 24 24" style="vertical-align:-6px"><path fill="#fff" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>
-      오늘 숙제 끝! 유니콘처럼 반짝반짝 잘했어요
+      오늘 숙제 끝! 예수님이 칭찬해 주실 거예요
     </div>
     <p id="status">불러오는 중…</p>
   </section>
